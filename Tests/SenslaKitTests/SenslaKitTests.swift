@@ -6,6 +6,7 @@
 //
 
 import Testing
+import Foundation
 @testable import SenslaKit
 
 struct Doubler: Runnable {
@@ -66,6 +67,11 @@ struct KeywordEmbeddings: Embeddings {
             return vocabulary.map { Float(lower.components(separatedBy: $0).count - 1) }
         }
     }
+}
+
+func encodeToDictionary(_ options: OllamaOptions) throws -> [String: Any] {
+    let data = try JSONEncoder().encode(options)
+    return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
 }
 
 @Test func doublerDoubles() async throws {
@@ -332,4 +338,42 @@ struct KeywordEmbeddings: Embeddings {
 
     let result = try await rag.invoke("What is the dog called?")
     #expect(result == "Echo: Context: The dog's name is Rex. | Question: What is the dog called?")
+}
+
+@Test func optionsUseOllamaKeyNames() throws {
+    let options = OllamaOptions(maxTokens: 128, temperature: 0.5, topP: 0.2, topK: 1)
+    let json = try encodeToDictionary(options)
+
+    #expect(json["num_predict"] as? Int == 128)
+    #expect(json["temperature"] as? Double == 0.5)
+    #expect(json["top_p"] as? Double == 0.2)
+    #expect(json["top_k"] as? Int == 1)
+}
+
+@Test func optionsDoNotUseSwiftNames() throws {
+    let options = OllamaOptions(maxTokens: 128, topP: 0.2, topK: 1)
+    let json = try encodeToDictionary(options)
+
+    #expect(json["maxTokens"] == nil)
+    #expect(json["topP"] == nil)
+    #expect(json["topK"] == nil)
+}
+
+@Test func unsetOptionsAreLeftOut() throws {
+    let options = OllamaOptions(temperature: 0.7)
+    let json = try encodeToDictionary(options)
+
+    #expect(json.count == 1)
+    #expect(json["temperature"] as? Double == 0.7)
+}
+
+@Test func emptyOptionsEncodeToEmptyJSON() throws {
+    let json = try encodeToDictionary(OllamaOptions())
+    #expect(json.isEmpty)
+}
+
+@Test func ollamaStoresItsOptions() {
+    let llm = Ollama(model: "llama3.2", options: OllamaOptions(temperature: 0.9))
+    #expect(llm.options?.temperature == 0.9)
+    #expect(Ollama().options == nil)
 }

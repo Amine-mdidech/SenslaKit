@@ -11,6 +11,7 @@ private struct OllamaRequest: Encodable {
     let model: String
     let messages: [ChatMessage]
     let stream: Bool
+    let options: OllamaOptions?
 }
 
 private struct OllamaResponse: Decodable {
@@ -29,10 +30,14 @@ private struct OllamaStreamChunk: Decodable {
 public struct Ollama: ChatModel {
     public let model: String
     public let baseURL: URL
+    public let options: OllamaOptions?
     
-    public init(model: String = "llama3", baseURL: URL = URL(string: "http://localhost:11434")!) {
+    public init(model: String = "llama3",
+                baseURL: URL = URL(string: "http://localhost:11434")!,
+                options: OllamaOptions? = nil) {
         self.model = model
         self.baseURL = baseURL
+        self.options = options
     }
     
     public func chat(_ messages: [ChatMessage]) async throws -> ChatMessage {
@@ -80,7 +85,10 @@ public struct Ollama: ChatModel {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 120
         request.httpBody = try JSONEncoder().encode(
-            OllamaRequest(model: model, messages: messages, stream: stream)
+            OllamaRequest(model: model,
+                          messages: messages,
+                          stream: stream,
+                          options: options)
         )
         return request
     }

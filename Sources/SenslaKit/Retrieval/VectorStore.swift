@@ -48,4 +48,4 @@ func cosineSimilarity(_ a: [Float], _ b: [Float]) -> Float {
     }
     guard normA > 0, normB > 0 else { return 0 }
     return dot / (normA.squareRoot() * normB.squareRoot())
-}   
+}

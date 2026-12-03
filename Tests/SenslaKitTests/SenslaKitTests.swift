@@ -377,3 +377,42 @@ func encodeToDictionary(_ options: OllamaOptions) throws -> [String: Any] {
     #expect(llm.options?.temperature == 0.9)
     #expect(Ollama().options == nil)
 }
+
+@Test func chatTemplateFormatsMessages() throws {
+    let prompt = ChatPromptTemplate.fromMessages([
+        (.system, "You are a helpful assistant"),
+        (.user, "Tell me a joke about {topic}")
+    ])
+
+    let messages = try prompt.format(["topic": "cats"])
+
+    #expect(messages == [
+        .system("You are a helpful assistant"),
+        .user("Tell me a joke about cats")
+    ])
+}
+
+@Test func chatTemplateCollectsVariables() {
+    let prompt = ChatPromptTemplate.fromMessages([
+        (.system, "You are a {style} assistant"),
+        (.user, "Tell me about {topic} in a {style} way")
+    ])
+    #expect(prompt.variables == ["style", "topic"])
+}
+
+@Test func chatTemplateThrowsOnMissingVariable() {
+    let prompt = ChatPromptTemplate.fromMessages([(.user, "Joke about {topic}")])
+    #expect(throws: PromptTemplateError.missingVariable("topic")) {
+        try prompt.format([:])
+    }
+}
+
+@Test func chatTemplatePipesIntoModel() async throws {
+    let chain = ChatPromptTemplate.fromMessages([
+        (.system, "Be brief"),
+        (.user, "Hello {name}")
+    ]) | CountingModel().asChat
+
+    let result = try await chain.invoke(["name": "Amine"])
+    #expect(result == "I see 2 messages")
+}

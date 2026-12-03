@@ -16,3 +16,17 @@ extension ChatModel {
         try await chat([.user(input)]).content
     }
 }
+
+public struct ChatModelMessages<Model: ChatModel>: Runnable {
+    public let model: Model
+
+    public func invoke(_ messages: [ChatMessage]) async throws -> String {
+        try await model.chat(messages).content
+    }
+}
+
+extension ChatModel {
+    public var asChat: ChatModelMessages<Self> {
+        ChatModelMessages(model: self)
+    }
+}

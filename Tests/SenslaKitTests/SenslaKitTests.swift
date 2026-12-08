@@ -416,3 +416,14 @@ func encodeToDictionary(_ options: OllamaOptions) throws -> [String: Any] {
     let result = try await chain.invoke(["name": "Amine"])
     #expect(result == "I see 2 messages")
 }
+
+@Test func loadsLangChainPaper() async throws {
+    let url = URL(string: "https://cf-courses-data.s3.us.cloud-object-storage.appdomain.cloud/96-FDF8f7coh0ooim7NyEQ/langchain-paper.pdf")!
+    let docs = try await PDFLoader(url).load()
+
+    print("Pages:", docs.count)
+    print(docs[0].metadata)
+    print(docs[0].content.prefix(300))
+
+    #expect(!docs.isEmpty)
+}
